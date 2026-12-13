@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family dinner planner</title>
+<meta name="claude:search" content="A weekly dinner planner with four family-friendly recipes: honey garlic chicken, beef tacos, baked spaghetti and parmesan fish nuggets. Pick one or more meals and the page merges their ingredients into one grocery list grouped by store aisle, with check-offs and a copy button. Each meal card has a food photo, and each recipe shows ingredients, steps and timing. Like a meal-planning app or recipe box with a shopping list.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#161117);--ink:light-dark(#221a22,#f5eef3);--mute:light-dark(#6b5e69,#b9aab6);
+--line:light-dark(#ece4ea,#3a2c38);--green:light-dark(#4a2545,#2e1530);--card:light-dark(#ffffff,#221a22);
+--soft:light-dark(#f8f2f5,#1d161d);--tomato:light-dark(#c4503a,#ff9a80);--mustard:#f6b89a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mustard);outline-offset:2px}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+header{background:var(--green);color:#fff}
+header h1{font-size:clamp(32px,5vw,50px)}
+header p{margin:10px 0 0;color:#ecd9e8;max-width:60ch}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.quick button{background:transparent;border:1.5px solid #ffffff66;color:#fff;border-radius:999px;padding:0 16px;min-height:44px;font-weight:600}
+.quick button:hover{background:#ffffff1a}
+#picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}
+@media(max-width:960px){#picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.meal{background:var(--card);color:var(--ink);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;border:3px solid transparent;transition:border-color .15s}
+.meal.on{border-color:var(--mustard)}
+.pick{display:block;width:100%;text-align:left;background:none;border:0;padding:0;position:relative}
+.ph{display:block;position:relative;background:#2a1d28}.ph img{display:block;width:100%;height:auto;aspect-ratio:20/13;object-fit:cover}.cred{position:absolute;right:6px;bottom:6px;font-size:13px;line-height:1.3;color:#fff;background:#0009;padding:1px 6px;border-radius:4px}.hero{border-radius:16px;overflow:hidden;margin-bottom:20px}.hero img{aspect-ratio:16/7}footer{color:var(--mute);font-size:14px;padding-top:0}footer a{color:inherit}
+.pick .txt{display:block;padding:12px 14px 4px}
+.pick h3{font-size:clamp(17px,1.6vw,20px)}
+.pick small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+.badge{position:absolute;top:10px;left:10px;width:34px;height:34px;border-radius:50%;background:#ffffffe6;border:2px solid #0002;display:grid;place-items:center}
+.on .badge{background:var(--mustard);border-color:var(--mustard)}
+.badge svg{width:18px;height:18px;background:none;opacity:0}
+.on .badge svg{opacity:1}
+.meal .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px 10px 14px;margin-top:auto}
+.state{font-size:14px;font-weight:600;color:var(--mute)}
+.on .state{color:var(--ink)}
+.link{background:none;border:0;color:var(--tomato);font-weight:700;min-height:44px;padding:0 8px}
+.link:hover{text-decoration:underline}
+main .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"r l";gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:900px){main .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"l" "r"}}
+#list{grid-area:l;background:var(--soft);border-radius:16px;padding:clamp(16px,2.5vw,28px)}
+@media(min-width:901px){#list{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+#recipe{grid-area:r}
+h2{font-size:clamp(26px,3vw,34px)}
+.lhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.count{color:var(--mute);font-size:15px;margin:6px 0 0}
+.count b{color:var(--tomato)}
+.tools{display:flex;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--tomato);color:#fff;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.aisle{margin-top:20px}
+.aisle h3{font-family:Figtree,system-ui,sans-serif;font-weight:700;font-size:15px;color:var(--mute);margin:0 0 4px;padding-bottom:6px;border-bottom:1.5px solid var(--line)}
+.item{display:grid;grid-template-columns:28px 5.2em minmax(0,1fr);gap:4px 10px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.item input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--tomato);cursor:pointer}
+.item .q{font-weight:700;font-variant-numeric:tabular-nums}
+.item .n span{display:block;font-size:13px;color:var(--mute)}
+.item.got .q,.item.got .n{text-decoration:line-through;opacity:.5}
+.empty{padding:28px 0 8px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:22px}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rhead{display:flex;gap:20px;align-items:start;justify-content:space-between;flex-wrap:wrap}
+.rhead p{margin:6px 0 0;color:var(--mute)}
+.times{display:flex;gap:10px;margin:18px 0 6px;flex-wrap:wrap}
+.times div{background:var(--soft);border-radius:12px;padding:10px 16px}
+.times b{display:block;font-size:22px;font-family:"Young Serif",Georgia,serif;font-weight:400}
+.times span{font-size:13px;color:var(--mute)}
+.rbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px;margin-top:22px}
+@media(max-width:640px){.rbody{grid-template-columns:minmax(0,1fr)}}
+.rbody h3{font-size:21px;margin-bottom:10px}
+.ings{list-style:none;padding:0;margin:0}
+.ings li{padding:7px 0;border-bottom:1px solid var(--line)}
+.steps{padding:0;margin:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:0 0 16px}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.tip{margin-top:10px;background:light-dark(#fdeee6,#33211d);border-radius:12px;padding:14px 16px}
+.tip b{display:block;margin-bottom:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>This week's dinners</h1>
+        <p>Tap the meals you're cooking. The grocery list adds up everything you need, sorted by aisle. Each recipe serves 4.</p>
+      </div>
+      <div class="quick">
+        <button id="all" type="button">Select all</button>
+        <button id="none" type="button">Clear</button>
+      </div>
+    </div>
+    <div id="picker"></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <section id="list" aria-labelledby="lt">
+      <div class="lhead"><h2 id="lt">Grocery list</h2></div>
+      <p class="count" id="count"></p>
+      <div class="tools">
+        <button class="btn" id="copy" type="button">Copy list</button>
+        <button class="btn ghost" id="reset" type="button">Uncheck all</button>
+      </div>
+      <div id="items"></div>
+      <p class="note">Check items off as they go in the cart. Items you already have at home can be checked off too, so they're left out when you copy the list.</p>
+    </section>
+
+    <section id="recipe" aria-label="Recipe">
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div id="rcard"></div>
+    </section>
+  </div>
+</main>
+<footer class="band"><div class="wrap">Food photos from Unsplash by <a href="https://unsplash.com/photos/YMkX5NjURhk">Cisco Lin</a>, <a href="https://unsplash.com/photos/JiRSy0GfqPA">Tai's Captures</a>, <a href="https://unsplash.com/photos/UN1mx680neg">David Trinks</a> and <a href="https://unsplash.com/photos/bG8sQGD8Bi8">Lee Milo</a>, used under the Unsplash License. They show similar dishes, not these exact recipes.</div></footer>
+
+<script>
+{
+const AISLES={P:'Produce',M:'Meat & fish',D:'Dairy & eggs',N:'Pantry',S:'Spices & seasonings',B:'Bread & frozen'};
+const i=(t,n,q,u,a)=>({t,n,q,u,a});
+
+const PH={chicken:["chicken","Cisco Lin","YMkX5NjURhk"],tacos:["tacos","Tai's Captures","JiRSy0GfqPA"],spaghetti:["spaghetti","David Trinks","UN1mx680neg"],fish:["nuggets","Lee Milo","bG8sQGD8Bi8"]};
+const photo=(id,cls)=>`<span class="ph ${cls}"><img src="img/${PH[id][0]}.jpg" alt="" width="800" height="520" loading="lazy"><span class="cred">Photo: ${esc(PH[id][1])} / Unsplash</span></span>`;
+
+const MEALS=[
+{id:'chicken',short:'Chicken',name:'Sheet-pan honey garlic chicken',sub:'with roasted potatoes & green beans',prep:15,cook:35,
+ing:[i('1.5 lb boneless, skinless chicken thighs (6–8 pieces)','Chicken thighs, boneless',1.5,'lb','M'),
+i('1.5 lb baby potatoes, halved','Baby potatoes',1.5,'lb','P'),
+i('12 oz green beans, trimmed','Green beans',12,'oz','P'),
+i('3 tbsp olive oil, divided','Olive oil',3,'tbsp','N'),
+i('Salt and pepper','Salt & pepper',0,'','S'),
+i('3 tbsp honey','Honey',3,'tbsp','N'),
+i('3 tbsp low-sodium soy sauce','Soy sauce, low-sodium',3,'tbsp','N'),
+i('3 cloves garlic, minced','Garlic',3,'clove','P'),
+i('1 tbsp butter, melted','Butter',1,'tbsp','D')],
+steps:['Heat the oven to 425°F (220°C). Line a large sheet pan with foil or parchment.',
+'Halve the **1.5 lb baby potatoes**. Toss them with **2 tbsp olive oil**, **½ tsp salt** and a few grinds of pepper. Spread them on the pan and roast for 15 minutes.',
+'While they roast, mince **3 cloves garlic** and melt **1 tbsp butter**. Whisk them with **3 tbsp honey** and **3 tbsp soy sauce**. Season the **1.5 lb chicken thighs** lightly with salt and pepper.',
+'Take the pan out and push the potatoes to the sides. Put the chicken in the middle and brush it with half the sauce. Toss the **12 oz green beans** with the last **1 tbsp olive oil** and add them to the pan.',
+'Roast for 18–20 more minutes, until the chicken reaches 165°F (74°C). Brush on the rest of the sauce for the last 5 minutes.',
+'Rest the chicken for 5 minutes, then slice it.'],
+tip:'Slice the 6-year-old\'s chicken into strips. Adults can add red pepper flakes or sriracha.'},
+
+{id:'tacos',short:'Tacos',name:'Build-your-own beef tacos',sub:'with black beans and a toppings bar',prep:15,cook:15,
+ing:[i('1 lb ground beef (or turkey)','Ground beef',1,'lb','M'),
+i('1 small onion, finely diced','Onion',1,'','P'),
+i('1 tbsp oil','Olive oil',1,'tbsp','N'),
+i('1 tbsp chili powder','Chili powder',1,'tbsp','S'),
+i('1 tsp cumin, plus a pinch for the beans','Ground cumin',1,'tsp','S'),
+i('½ tsp garlic powder','Garlic powder',.5,'tsp','S'),
+i('½ tsp paprika','Paprika',.5,'tsp','S'),
+i('¼ tsp oregano','Dried oregano',.25,'tsp','S'),
+i('Salt','Salt & pepper',0,'','S'),
+i('2 tbsp tomato paste','Tomato paste',2,'tbsp','N'),
+i('½ cup water or broth','',0,'',''),
+i('8–10 hard taco shells and/or small flour tortillas','Taco shells or small tortillas',10,'','N'),
+i('1 cup shredded cheddar','Cheddar, shredded',1,'cup','D'),
+i('Shredded lettuce','Lettuce',1,'head','P'),
+i('2 tomatoes, diced','Tomatoes',2,'','P'),
+i('Sour cream','Sour cream',1,'container','D'),
+i('Salsa','Salsa',1,'jar','N'),
+i('1 avocado (or guacamole)','Avocado',1,'','P'),
+i('1 lime, cut in wedges','Lime',1,'','P'),
+i('1 can (15 oz) black beans','Black beans (15 oz)',1,'can','N')],
+steps:['Finely dice **1 small onion**. Cook it in **1 tbsp oil** in a skillet over medium heat for 3–4 minutes, until soft.',
+'Add the **1 lb ground beef** and cook for 6–7 minutes, breaking it up, until browned. Drain the extra fat.',
+'Stir in **1 tbsp chili powder**, **1 tsp cumin**, **½ tsp garlic powder**, **½ tsp paprika**, **¼ tsp oregano**, **½ tsp salt** and **2 tbsp tomato paste** for 1 minute. Add **½ cup water or broth** and simmer for 3–5 minutes, until thickened.',
+'Warm the **8–10 taco shells or tortillas** according to the package.',
+'Drain the **15 oz can of black beans** and heat them with a pinch of cumin and salt.',
+'Put the toppings in bowls: **1 cup shredded cheddar**, shredded lettuce, **2 diced tomatoes**, sour cream, salsa, **1 sliced avocado** and **1 lime** cut in wedges. Let everyone build their own.'],
+tip:'This seasoning is mild. Kids who like plain food can have cheese-and-meat-only tacos, and adults can add hot sauce or jalapeños.'},
+
+{id:'spaghetti',short:'Spaghetti',name:'Baked spaghetti with meat sauce',sub:'with garlic bread and a side salad',prep:15,cook:40,
+ing:[i('12 oz spaghetti','Spaghetti',12,'oz','N'),
+i('1 lb ground beef or Italian sausage','Ground beef',1,'lb','M'),
+i('1 onion, diced','Onion',1,'','P'),
+i('3 cloves garlic, minced','Garlic',3,'clove','P'),
+i('1 jar (24 oz) marinara sauce','Marinara sauce (24 oz)',1,'jar','N'),
+i('1 can (14 oz) diced tomatoes','Diced tomatoes (14 oz)',1,'can','N'),
+i('1 tsp Italian seasoning','Italian seasoning',1,'tsp','S'),
+i('½ tsp salt','Salt & pepper',0,'','S'),
+i('1 cup ricotta (or cottage cheese)','Ricotta',1,'cup','D'),
+i('1 egg','Eggs',1,'','D'),
+i('¼ cup grated parmesan','Parmesan, grated',.25,'cup','D'),
+i('2 cups shredded mozzarella','Mozzarella, shredded',2,'cup','D'),
+i('1 baguette','Baguette',1,'','B'),
+i('4 tbsp butter, softened','Butter',4,'tbsp','D'),
+i('2 cloves garlic, minced (for the bread)','Garlic',2,'clove','P'),
+i('Chopped parsley (optional)','Parsley (optional)',1,'bunch','P'),
+i('Bagged Caesar or mixed greens','Salad kit or mixed greens',1,'bag','P')],
+steps:['Heat the oven to 375°F (190°C). Cook the **12 oz spaghetti** 2 minutes short of the package time, then drain.',
+'Dice **1 onion** and mince **3 cloves garlic**. Brown the **1 lb ground beef** with the onion for 8 minutes and drain. Add the garlic for 1 minute. Stir in the **24 oz jar of marinara**, the **14 oz can of diced tomatoes**, **1 tsp Italian seasoning** and **½ tsp salt**, then simmer for 5 minutes.',
+'Mix **1 cup ricotta** with **1 egg** and **¼ cup grated parmesan**. Toss the pasta with about two-thirds of the sauce.',
+'Spread half the pasta in a greased 9×13 dish, dollop the ricotta mixture over it, then add the rest of the pasta.',
+'Top with the remaining sauce and **2 cups shredded mozzarella**. Cover with foil and bake for 20 minutes. Uncover and bake 10 more, until bubbly.',
+'Garlic bread: mix **4 tbsp softened butter** with **2 cloves minced garlic** and some chopped parsley. Halve **1 baguette** lengthwise, spread it with the butter, and bake on the lower rack for the last 10 minutes.',
+'Let the dish rest for 5 minutes before cutting. Serve with the salad.'],
+tip:'You can assemble it the night before and just bake it. Kids love the cheesy top, and leftovers reheat well for lunch.'},
+
+{id:'fish',short:'Nuggets',name:'Crispy parmesan fish nuggets',sub:'with sweet potato fries and buttered corn',prep:20,cook:25,
+ing:[i('1.5 lb cod or tilapia (or chicken breast), in 1.5-inch pieces','Cod or tilapia fillets',1.5,'lb','M'),
+i('½ cup flour','All-purpose flour',.5,'cup','N'),
+i('2 eggs, beaten','Eggs',2,'','D'),
+i('1 cup panko breadcrumbs','Panko breadcrumbs',1,'cup','N'),
+i('½ cup grated parmesan','Parmesan, grated',.5,'cup','D'),
+i('1 tsp paprika','Paprika',1,'tsp','S'),
+i('½ tsp garlic powder','Garlic powder',.5,'tsp','S'),
+i('Salt','Salt & pepper',0,'','S'),
+i('Cooking spray','Cooking spray',1,'can','N'),
+i('2 large sweet potatoes, cut in ½-inch sticks','Sweet potatoes, large',2,'','P'),
+i('2 tbsp oil','Olive oil',2,'tbsp','N'),
+i('1 tbsp cornstarch','Cornstarch',1,'tbsp','N'),
+i('2 cups frozen corn','Frozen corn',2,'cup','B'),
+i('1 tbsp butter','Butter',1,'tbsp','D'),
+i('Ketchup','Ketchup',1,'bottle','N'),
+i('¼ cup mayo (for tartar sauce)','Mayonnaise',.25,'cup','N'),
+i('1 tbsp relish','Sweet relish',1,'tbsp','N'),
+i('Squeeze of lemon','Lemon',1,'','P'),
+i('Honey mustard','Honey mustard',1,'bottle','N')],
+steps:['Heat the oven to 425°F (220°C). Cut **2 large sweet potatoes** into ½-inch sticks. Toss them with **1 tbsp cornstarch** first, then **2 tbsp oil** and **½ tsp salt**. Spread them out on a sheet pan without crowding and bake for 25–30 minutes, flipping halfway.',
+'Cut the **1.5 lb fish** into 1.5-inch pieces. Set up three bowls: **½ cup flour**; **2 beaten eggs**; and **1 cup panko** mixed with **½ cup grated parmesan**, **1 tsp paprika**, **½ tsp garlic powder** and **½ tsp salt**. Coat each piece in flour, then egg, then panko, pressing it on.',
+'Put the pieces on a second greased sheet pan (a wire rack on top is even better) and spray the tops with oil.',
+'Bake for 12–15 minutes, until golden. Fish should flake easily; chicken should reach 165°F (74°C).',
+'Microwave or simmer the **2 cups frozen corn** and stir in **1 tbsp butter**.',
+'Stir **¼ cup mayo**, **1 tbsp relish** and a squeeze of lemon together for tartar sauce. Serve with ketchup and honey mustard too.'],
+tip:'Nuggets and dips work for the 6-year-old, and the parmesan crust makes fish easier to sell. An air fryer works too: 400°F for 8–10 minutes.'}
+];
+
+const KEY='dinner-planner-v1';
+let st={sel:MEALS.map(m=>m.id),view:'chicken',got:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st={...st,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const VOL={tsp:1,tbsp:3,cup:48},WT={oz:1,lb:16};
+const fam=u=>u in VOL?'vol':u in WT?'wt':'n:'+u;
+const frac=x=>{const w=Math.floor(x+1e-9),r=x-w;const F=[[0,''],[.25,'¼'],[1/3,'⅓'],[.5,'½'],[2/3,'⅔'],[.75,'¾'],[1,'']];
+ let b=F[0],d=9;for(const f of F){const dd=Math.abs(r-f[0]);if(dd<d){d=dd;b=f}}
+ if(d>.04)return String(Math.round(x*10)/10);const ww=b[0]===1?w+1:w;return (ww?ww:'')+b[1]||'0'};
+const plural=(u,q)=>q>1?(u.endsWith('ch')?u+'es':u+'s'):u;
+function fmtQty(f,v,u){
+ if(f==='vol'){if(v>=12&&v%12===0)return frac(v/48)+' '+plural('cup',v/48);
+  if(v%3===0)return frac(v/3)+' tbsp';return frac(v)+' tsp'}
+ if(f==='wt'){if(v>=16&&v%4===0)return frac(v/16)+' lb';return frac(v)+' oz'}
+ if(!v)return'';return frac(v)+(u?' '+plural(u,v):'')}
+
+function build(){
+ const map=new Map();
+ for(const m of MEALS){if(!st.sel.includes(m.id))continue;
+  for(const g of m.ing){if(!g.n)continue;const f=fam(g.u),k=g.n+'|'+f;
+   let e=map.get(k);if(!e){e={k,n:g.n,a:g.a,f,u:g.u,v:0,meals:[]};map.set(k,e)}
+   e.v+=f==='vol'?g.q*VOL[g.u]:f==='wt'?g.q*WT[g.u]:g.q;
+   if(!e.meals.includes(m.short))e.meals.push(m.short)}}
+ return [...map.values()];
+}
+
+function renderPicker(){
+ $('picker').innerHTML=MEALS.map(m=>{const on=st.sel.includes(m.id);
+ return `<article class="meal${on?' on':''}">
+  <button class="pick" type="button" data-t="${m.id}" aria-pressed="${on}">
+   ${photo(m.id,"")}
+   <span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#1d1d1d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+   <span class="txt"><h3>${esc(m.name)}</h3><small>${m.prep+m.cook} min · ${esc(m.sub)}</small></span>
+  </button>
+  <div class="row"><span class="state">${on?'On the list':'Not on the list'}</span><button class="link" type="button" data-v="${m.id}">Recipe</button></div>
+ </article>`}).join('');
+}
+
+function renderList(){
+ const items=build();
+ const got=items.filter(e=>st.got[e.k]).length;
+ $('count').innerHTML=items.length?`<b>${items.length}</b> items for ${st.sel.length} ${st.sel.length===1?'meal':'meals'} · ${got} checked off`:'No meals selected';
+ $('copy').disabled=!items.length;$('reset').disabled=!got;
+ if(!items.length){$('items').innerHTML='<p class="empty">Pick a meal above to build your list.</p>';return}
+ const order=Object.keys(AISLES);
+ $('items').innerHTML=order.map(a=>{const rows=items.filter(e=>e.a===a).sort((x,y)=>x.n.localeCompare(y.n));
+  if(!rows.length)return'';
+  return `<div class="aisle"><h3>${AISLES[a]}</h3>${rows.map(e=>{const q=fmtQty(e.f,e.v,e.u)||'As needed';const id='g-'+e.k.replace(/[^a-z0-9]+/gi,'-');
+   return `<label class="item${st.got[e.k]?' got':''}" for="${id}"><input type="checkbox" id="${id}" data-k="${esc(e.k)}"${st.got[e.k]?' checked':''}><span class="q">${esc(q)}</span><span class="n">${esc(e.n)}<span>${esc(e.meals.join(', '))}</span></span></label>`}).join('')}</div>`}).join('');
+}
+
+function renderRecipe(){
+ const m=MEALS.find(x=>x.id===st.view)||MEALS[0];
+ $('tabs').innerHTML=MEALS.map(x=>`<button type="button" role="tab" data-v="${x.id}" aria-selected="${x.id===m.id}">${esc(x.short)}</button>`).join('');
+ const on=st.sel.includes(m.id);
+ $('rcard').innerHTML=`${photo(m.id,"hero")}<div class="rhead"><div><h2>${esc(m.name)}</h2><p>${esc(m.sub)} · serves 4</p></div>
+  <button class="btn${on?' ghost':''}" type="button" data-t="${m.id}">${on?'Remove from list':'Add to grocery list'}</button></div>
+  <div class="times"><div><b>${m.prep} min</b><span>Prep</span></div><div><b>${m.cook} min</b><span>Cook</span></div><div><b>${m.prep+m.cook} min</b><span>Total</span></div></div>
+  <div class="rbody"><div><h3>Ingredients</h3><ul class="ings">${m.ing.map(g=>`<li>${esc(g.t)}</li>`).join('')}</ul></div>
+  <div><h3>Steps</h3><ol class="steps">${m.steps.map(s=>`<li><span>${esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</span></li>`).join('')}</ol>
+  <div class="tip"><b>For the kids</b>${esc(m.tip)}</div></div></div>`;
+}
+
+const all=()=>{renderPicker();renderList();renderRecipe();save()};
+function toggle(id){st.sel=st.sel.includes(id)?st.sel.filter(x=>x!==id):MEALS.map(m=>m.id).filter(x=>x===id||st.sel.includes(x));all()}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-t]');if(t){toggle(t.dataset.t);return}
+ const v=e.target.closest('[data-v]');if(v){st.view=v.dataset.v;renderRecipe();save();
+  if(!v.closest('#tabs'))$('recipe').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+});
+$('items').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;
+ if(e.target.checked)st.got[k]=1;else delete st.got[k];renderList();save()});
+$('all').onclick=()=>{st.sel=MEALS.map(m=>m.id);all()};
+$('none').onclick=()=>{st.sel=[];all()};
+$('reset').onclick=()=>{st.got={};renderList();save()};
+$('copy').onclick=async()=>{
+ const items=build().filter(e=>!st.got[e.k]);
+ const txt='Grocery list — '+MEALS.filter(m=>st.sel.includes(m.id)).map(m=>m.short).join(', ')+'\n'+
+  Object.keys(AISLES).map(a=>{const r=items.filter(e=>e.a===a).sort((x,y)=>x.n.localeCompare(y.n));
+   return r.length?'\n'+AISLES[a]+'\n'+r.map(e=>'☐ '+(fmtQty(e.f,e.v,e.u)?fmtQty(e.f,e.v,e.u)+' ':'')+e.n).join('\n'):''}).join('\n');
+ const b=$('copy');
+ try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(err){b.textContent='Copy blocked'}
+ setTimeout(()=>b.textContent='Copy list',1600)};
+all();
+}
+</script>
+</body>
+</html>
